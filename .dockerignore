@@ -1,0 +1,14 @@
+**/node_modules
+**/__pycache__
+frontend/dist
+frontend/tsconfig.tsbuildinfo
+backend/.venv
+backend/.ruff_cache
+backend/money.db
+backend/money.db-shm
+backend/money.db-wal
+backend/attachments/*
+.ruff_cache
+.git
+*.log
+.tmp-*.py

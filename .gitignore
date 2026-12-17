@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+
+# Данные приложения (создаются при первом запуске)
+backend/money.db
+backend/money.db-shm
+backend/money.db-wal
+backend/attachments/*
+!backend/attachments/.gitkeep
+
+# Фронтенд
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Служебное
+*.log

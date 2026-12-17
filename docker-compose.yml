@@ -1,0 +1,13 @@
+services:
+  moneytracker:
+    build: .
+    image: moneytracker:1.0.0
+    container_name: moneytracker
+    ports:
+      - "8000:8000"
+    volumes:
+      - moneytracker-data:/data
+    restart: unless-stopped
+
+volumes:
+  moneytracker-data:

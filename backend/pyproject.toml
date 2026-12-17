@@ -1,0 +1,29 @@
+[project]
+name = "moneytracker-backend"
+version = "1.0.0"
+description = "MoneyTracker — учёт доходов и расходов: FastAPI + SQLAlchemy + SQLite"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]>=0.115",
+    "openpyxl>=3.1",
+    "sqlalchemy>=2.0",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.9",
+]
+
+[tool.fastapi]
+entrypoint = "app.main:app"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI-вызовы в значениях по умолчанию — стандартная практика
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path", "fastapi.Header", "fastapi.Body", "fastapi.Cookie", "fastapi.File", "fastapi.Form"]
