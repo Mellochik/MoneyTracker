@@ -37,7 +37,7 @@ export function chartTheme(): ChartTheme {
  */
 export function shadcnScales(
   t: ChartTheme,
-  opts: { stacked?: boolean; beginAtZero?: boolean } = {},
+  opts: { stacked?: boolean; beginAtZero?: boolean; grace?: string } = {},
 ) {
   const stacked = opts.stacked ?? false
   const beginAtZero = stacked || (opts.beginAtZero ?? false)
@@ -50,7 +50,10 @@ export function shadcnScales(
     },
     y: {
       stacked,
-      ...(beginAtZero ? { beginAtZero: true } : { grace: '25%' }),
+      // Верхняя граница — динамическая: данные + запас (grace), а не «круглый» потолок
+      ...(beginAtZero
+        ? { beginAtZero: true, ...(opts.grace ? { grace: opts.grace } : {}) }
+        : { grace: '25%' }),
       border: { display: false },
       grid: { drawTicks: false, color: t.grid },
       ticks: {
@@ -90,19 +93,66 @@ export function chartColors(): { income: string; expense: string } {
     : { income: '#00bc7d', expense: '#cc272e' } // oklch(0.696 0.17 162.48) / oklch(0.55 0.2 25)
 }
 
+/** HEX (#rrggbb) → [H, S%, L%] */
+function hexToHsl(hex: string): [number, number, number] {
+  const r = parseInt(hex.slice(1, 3), 16) / 255
+  const g = parseInt(hex.slice(3, 5), 16) / 255
+  const b = parseInt(hex.slice(5, 7), 16) / 255
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const l = (max + min) / 2
+  if (max === min) return [0, 0, l * 100]
+  const d = max - min
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+  let h: number
+  if (max === r) h = (g - b) / d + (g < b ? 6 : 0)
+  else if (max === g) h = (b - r) / d + 2
+  else h = (r - g) / d + 4
+  return [h * 60, s * 100, l * 100]
+}
+
+/** [H, S%, L%] → HEX (#rrggbb) */
+function hslToHex(h: number, s: number, l: number): string {
+  const sn = s / 100
+  const ln = l / 100
+  const k = (n: number) => (n + h / 30) % 12
+  const a = sn * Math.min(ln, 1 - ln)
+  const f = (n: number) => ln - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))
+  const to255 = (v: number) =>
+    Math.round(v * 255)
+      .toString(16)
+      .padStart(2, '0')
+  return `#${to255(f(0))}${to255(f(8))}${to255(f(4))}`
+}
+
 /**
- * Палитра круговых диаграмм по категориям. Первый (самый крупный) срез —
- * акцентный цвет: зелёный для доходов, красный для расходов; остальные —
- * серые градации с достаточным контрастом к фону карточки в обеих темах.
- * Длинный список категорий зацикливается.
+ * Сдвиги оттенка относительно якорного цвета. Первый срез — всегда сам якор
+ * (палитра приложения сохраняется), остальные — смежные тона в том же
+ * семействе, но заметно отличающиеся по тону и светлоте.
+ */
+const PIE_HUE_SHIFTS = [0, 24, -24, 12, -12, 34, -34, 44, -44, 18, -18, 28]
+
+/**
+ * Палитра круговых диаграмм по категориям: акцентный цвет (зелёный для
+ * доходов, красный для расходов) плюс аналоговые оттенки вокруг него —
+ * один тон, но различимые срезы. Длинный список категорий зацикливается.
  */
 export function categoryPieColors(kind: 'income' | 'expense'): string[] {
   const dark = document.documentElement.classList.contains('dark')
   const anchor = kind === 'income' ? chartColors().income : chartColors().expense
-  const grays = dark
-    ? ['#a3a3a3', '#5c5c5c', '#d4d4d4', '#7d7d7d', '#454545', '#b8b8b8']
-    : ['#404040', '#8c8c8c', '#262626', '#6b6b6b', '#b0b0b0', '#545454']
-  return [anchor, ...grays]
+  const [h, s, l] = hexToHsl(anchor)
+  // Границы светлоты: срезы не должны сливаться с фоном карточки
+  const [lMin, lMax] = dark ? [42, 72] : [26, 60]
+  return PIE_HUE_SHIFTS.map((shift, i) => {
+    if (i === 0) return anchor
+    const lightStep = Math.ceil(i / 2) * 5 * (i % 2 === 0 ? -1 : 1)
+    const satStep = (i % 3) * 6 - 6
+    return hslToHex(
+      (h + shift + 360) % 360,
+      Math.min(100, Math.max(35, s + satStep)),
+      Math.min(lMax, Math.max(lMin, l + lightStep)),
+    )
+  })
 }
 
 /** Легенда в стиле shadcn: точки снизу карточки */

@@ -3,7 +3,6 @@ import { type Component } from 'vue'
 import {
   ArrowLeftRightIcon,
   LayoutDashboardIcon,
-  PiggyBankIcon,
   RepeatIcon,
   SettingsIcon,
   TagsIcon,
@@ -11,6 +10,7 @@ import {
 } from '@lucide/vue'
 import { RouterLink, useRoute } from 'vue-router'
 
+import LogoIcon from '@/components/LogoIcon.vue'
 import { Toaster } from '@/components/ui/sonner'
 import { cn } from '@/lib/utils'
 import { theme } from './theme'
@@ -34,7 +34,7 @@ const tabs: { to: string; label: string; icon: Component }[] = [
            при узком экране кнопки сворачиваются до компактных иконок -->
       <div class="mx-auto flex max-w-7xl items-center gap-1 px-2 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
         <RouterLink to="/" class="flex shrink-0 items-center gap-1.5 text-lg font-semibold tracking-tight">
-          <PiggyBankIcon class="size-5 text-primary" data-icon />
+          <LogoIcon class="size-6 shrink-0" />
           <span>MoneyTracker</span>
         </RouterLink>
         <nav class="ml-auto min-w-0">

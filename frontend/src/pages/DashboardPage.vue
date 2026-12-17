@@ -40,30 +40,55 @@ const loading = ref(true)
 
 const pct = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 })
 
-/** График доходов и расходов по месяцам в стиле shadcn (как в HomeTracker) */
+/**
+ * Динамика доходов и расходов по месяцам: две наложенные линии
+ * с полупрозрачной областью под ними (стиль shadcn charts, как в HomeTracker).
+ */
 const chartConfig = computed<ChartConfiguration>(() => {
   void themeVersion.value // перерисовка при смене темы
   const t = chartTheme()
   const c = chartColors()
   const points = summary.value?.monthly ?? []
+  /** Цвет линии + полупрозрачная заливка под ней */
+  const area = (color: string) => ({ line: color, fill: `${color}26` }) // ~15% альфа
+  const income = area(c.income)
+  const expense = area(c.expense)
   return {
-    type: 'bar',
+    type: 'line',
     data: {
       labels: points.map(p => formatMonth(p.month, 'short')),
       datasets: [
         {
           label: 'Доходы',
           data: points.map(p => p.income),
-          backgroundColor: c.income,
-          maxBarThickness: 24,
-          borderRadius: { topLeft: 5, topRight: 5 },
+          borderColor: income.line,
+          backgroundColor: income.fill,
+          fill: true,
+          tension: 0.35,
+          borderWidth: 2,
+          // Точки не рисуются — появляются только под курсором
+          pointRadius: 0,
+          pointHoverRadius: 5,
+          pointHitRadius: 12,
+          pointBackgroundColor: income.line,
+          pointBorderColor: t.surface,
+          pointBorderWidth: 1.5,
         },
         {
           label: 'Расходы',
           data: points.map(p => p.expense),
-          backgroundColor: c.expense,
-          maxBarThickness: 24,
-          borderRadius: { topLeft: 5, topRight: 5 },
+          borderColor: expense.line,
+          backgroundColor: expense.fill,
+          fill: true,
+          tension: 0.35,
+          borderWidth: 2,
+          // Точки не рисуются — появляются только под курсором
+          pointRadius: 0,
+          pointHoverRadius: 5,
+          pointHitRadius: 12,
+          pointBackgroundColor: expense.line,
+          pointBorderColor: t.surface,
+          pointBorderWidth: 1.5,
         },
       ],
     },
@@ -75,13 +100,14 @@ const chartConfig = computed<ChartConfiguration>(() => {
         tooltip: {
           ...shadcnTooltip(t),
           callbacks: {
-            label: (ctx: TooltipItem<'bar'>) =>
+            label: (ctx: TooltipItem<'line'>) =>
               ` ${ctx.dataset.label}: ${formatMoney(Number(ctx.parsed.y))}`,
           },
         },
       },
-      // Сгруппированные столбцы всегда стартуют от нуля
-      scales: shadcnScales(t, { beginAtZero: true }),
+      // Область под линиями опирается на ноль; верх — динамически
+      // по данным с запасом 10%, чтобы пики не упирались в потолок
+      scales: shadcnScales(t, { beginAtZero: true, grace: '10%' }),
     },
   }
 })
